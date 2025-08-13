@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Your Food Spot</title>
+    <!-- Tailwind CSS for a clean, modern look -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+    <script src="https://cdn.jsdelivr.net/npm/ethers@6.8.1/dist/ethers.umd.min.js"></script>
+    
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+    </style>
+</head>
+<body class="bg-gray-900 text-white min-h-screen p-6">
+
+    <!-- === 1. START PAGE === -->
+    <div id="start-page" class="flex flex-col items-center justify-center min-h-screen">
+        <div class="max-w-lg w-full bg-gray-800 p-10 rounded-2xl shadow-2xl text-center">
+            <h1 class="text-4xl font-extrabold text-yellow-400 mb-4">Welcome to Your Food Spot</h1>
+            <p class="text-gray-300 mb-8">Choose your role to continue</p>
+            <div class="flex flex-col sm:flex-row gap-4 justify-center">
+                <button id="customer-kiosk-btn" class="px-6 py-3 bg-indigo-600 rounded-xl text-white font-semibold hover:bg-indigo-700 transition">
+                    <i class="fas fa-utensils mr-2"></i> Customer Kiosk
+                </button>
+                <button id="admin-panel-btn" class="px-6 py-3 bg-purple-600 rounded-xl text-white font-semibold hover:bg-purple-700 transition">
+                    <i class="fas fa-user-shield mr-2"></i> Admin Dashboard
+                </button>
+            </div>
+            <p class="text-gray-400 mt-6 text-sm">Each deployed copy keeps its own configuration.</p>
+        </div>
+    </div>
+
+    <!-- === 2. ADMIN DASHBOARD === -->
+    <div id="admin-page" class="hidden p-6 max-w-5xl mx-auto">
+        <div id="admin-login" class="bg-gray-800 p-8 rounded-xl shadow-lg w-full max-w-lg mx-auto mt-20">
+            <h1 class="text-3xl font-bold mb-4 text-center">Admin Login</h1>
+            <!-- New status message based on whether password exists -->
+            <p id="admin-status-message" class="mb-6 text-center text-gray-400">Loading admin status...</p>
+            <div class="mb-4">
+                <label for="adminLoginPassword" class="block text-sm font-medium text-gray-300 mb-2">Password</label>
+                <input 
+                    id="adminLoginPassword" 
+                    type="password" 
+                    placeholder="Enter password" 
+                    class="p-3 rounded-lg text-black w-full focus:outline-none focus:ring-2 focus:ring-purple-600"
+                >
+            </div>
+            <button id="loginBtn" class="w-full bg-purple-600 hover:bg-purple-700 text-white px-6 py-3 rounded-lg shadow-lg font-bold transition duration-200">
+                Login
+            </button>
+        </div>
+
+        <div id="admin-dashboard-content" class="hidden">
+            <header class="flex justify-between items-center bg-gray-800 p-4 rounded-xl mb-6">
+                <div class="flex items-center space-x-4">
+                    <h1 class="text-3xl font-bold">Admin Dashboard</h1>
+                    <span id="store-title-display" class="text-lg text-yellow-400"></span>
+                </div>
+                <button id="logoutBtn" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg transition">Logout</button>
+            </header>
+
+            <!-- Store Information Section -->
+            <div class="bg-gray-800 p-6 rounded-xl shadow-lg mb-6">
+                <h2 class="text-2xl font-bold mb-4">Store Information</h2>
+                <div class="space-y-4">
+                    <div>
+                        <label for="storeName" class="block text-sm font-medium text-gray-300 mb-2">Store Name</label>
+                        <input id="storeName" type="text" placeholder="e.g., Downtown Eats" class="p-3 rounded-lg text-black w-full">
+                    </div>
+                    <div>
+                        <label for="storeLogo" class="block text-sm font-medium text-gray-300 mb-2">Store Logo URL</label>
+                        <input id="storeLogo" type="text" placeholder="e.g., https://your-logo.com/logo.png" class="p-3 rounded-lg text-black w-full">
+                    </div>
+                    <button id="saveStoreInfoBtn" class="bg-green-600 hover:bg-green-700 text-white px-6 py-3 rounded-lg shadow-lg font-bold transition">Save Store Info</button>
+                </div>
+            </div>
+
+            <!-- Menu Items Management Section -->
+            <div class="bg-gray-800 p-6 rounded-xl shadow-lg mb-6">
+                <h2 class="text-2xl font-bold mb-4">Manage Menu Items</h2>
+                <div id="menu-items-list" class="space-y-4 mb-6">
+                    <!-- Menu items will be rendered here -->
+                    <div id="loading-menu-items" class="p-4 text-center text-gray-500">Loading menu items...</div>
+                </div>
+                <div class="mt-8 pt-6 border-t border-gray-700">
+                    <h3 class="text-xl font-bold mb-4">Add New Menu Item</h3>
+                    <div class="grid md:grid-cols-2 gap-4">
+                        <input id="productName" type="text" placeholder="Product Name" class="p-3 rounded-lg text-black">
+                        <input id="productPrice" type="number" step="0.01" placeholder="Price (e.g., 9.99)" class="p-3 rounded-lg text-black">
+                        <textarea id="productDescription" placeholder="Product Description" class="p-3 rounded-lg text-black col-span-2"></textarea>
+                        <input id="productImageUrl" type="text" placeholder="Image URL (e.g., https://placehold.co/400x200)" class="p-3 rounded-lg text-black col-span-2">
+                    </div>
+                    <button id="addProductBtn" class="mt-4 w-full bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg shadow-lg font-bold transition">Add Product</button>
+                </div>
+            </div>
+
+            <!-- Orders Management Section -->
+            <div class="bg-gray-800 p-6 rounded-xl shadow-lg">
+                <h2 class="text-2xl font-bold mb-4">Orders</h2>
+                <div id="orders-list" class="space-y-4">
+                    <!-- Orders will be rendered here -->
+                    <div id="loading-orders" class="p-4 text-center text-gray-500">Loading orders...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- === 3. CUSTOMER KIOSK & PAYWALL === -->
+    <div id="kiosk-page" class="hidden min-h-screen">
+        <header class="bg-gray-800 p-6 text-center rounded-b-xl mb-6">
+            <button id="kiosk-back-btn" class="absolute left-4 top-6 text-gray-400 hover:text-white transition">
+                <i class="fas fa-arrow-left"></i> Back
+            </button>
+            <h1 id="kiosk-store-title" class="text-3xl font-extrabold text-yellow-400">The Food Spot</h1>
+        </header>
+        
+        <main class="container mx-auto p-6 grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <section class="lg:col-span-2">
+                <h2 class="text-2xl text-indigo-300 mb-4">Our Menu</h2>
+                <div id="menu-items" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Products will be rendered here -->
+                    <div id="loading-kiosk-menu" class="p-6 bg-gray-700 rounded text-center">Loading menu...</div>
+                </div>
+            </section>
+    
+            <aside class="bg-gray-800 p-4 rounded-xl lg:col-span-1 h-fit sticky top-6">
+                <h3 class="text-xl text-green-300 mb-4">Your Order</h3>
+                <div id="order-list" class="space-y-3 min-h-[120px]">
+                    <p class="text-gray-400">No items yet.</p>
+                </div>
+                <div class="mt-4">
+                    <div class="flex justify-between mb-2"><span>Total</span><span id="total-usd">$0.00</span></div>
+                    <div class="flex justify-between mb-4"><span>Total (USDC)</span><span id="total-usdc">0.00 USDC</span></div>
+                    <button id="pay-btn" class="w-full py-3 bg-indigo-600 rounded-xl text-white font-bold transition disabled:opacity-50" disabled>
+                        <i class="fas fa-wallet mr-2"></i>Pay with Polygon
+                    </button>
+                </div>
+            </aside>
+        </main>
+    </div>
+
+    <!-- === Message Modal === -->
+    <div id="message-modal" class="fixed inset-0 bg-gray-900 bg-opacity-75 hidden flex items-center justify-center p-4">
+        <div class="bg-gray-800 p-6 rounded-xl shadow-2xl max-w-md w-full text-center">
+            <h3 id="modal-title" class="text-2xl font-bold mb-4"></h3>
+            <p id="modal-message" class="mb-6"></p>
+            <button id="modal-close-btn" class="bg-purple-600 hover:bg-purple-700 text-white px-6 py-2 rounded-lg">OK</button>
+        </div>
+    </div>
+
+    <!-- === Order Status Modal === -->
+    <div id="order-status-modal" class="fixed inset-0 bg-gray-900 bg-opacity-75 hidden flex items-center justify-center p-4">
+        <div class="bg-gray-800 p-6 rounded-xl shadow-2xl max-w-md w-full text-center">
+            <h3 class="text-2xl font-bold mb-2">Order Status</h3>
+            <p id="order-status-id" class="text-sm text-gray-400 mb-4"></p>
+            <div class="flex items-center justify-center space-x-2 mb-6">
+                <i id="status-icon" class="fas fa-sync-alt fa-spin text-yellow-400 text-3xl"></i>
+                <p id="status-message" class="text-xl font-semibold">Placing Order...</p>
+            </div>
+            <p class="text-sm text-gray-300">This page will update automatically. You can close it, but your order ID is important!</p>
+            <button id="order-status-close-btn" class="bg-purple-600 hover:bg-purple-700 text-white px-6 py-2 rounded-lg mt-4">Close</button>
+        </div>
+    </div>
+
+    <script type="module">
+        // --- Import Firebase SDK functions
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInWithCustomToken, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc, collection, query, onSnapshot, addDoc, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // --- 1. Global State & Configuration ---
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        
+        let config = {
+            storeName: 'The Food Spot',
+            storeLogo: '',
+            products: [],
+            orders: []
+        };
+        let cart = {};
+        let adminPassword = null;
+        let isLoggedIn = false;
+        let isAuthReady = false;
+
+        // --- Firebase Initialization
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {};
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        let userId = '';
+
+        // --- 2. DOM Elements ---
+        const startPage = document.getElementById('start-page');
+        const adminPage = document.getElementById('admin-page');
+        const kioskPage = document.getElementById('kiosk-page');
+        const adminLogin = document.getElementById('admin-login');
+        const adminDashboardContent = document.getElementById('admin-dashboard-content');
+        const adminStatusMessage = document.getElementById('admin-status-message');
+        
+        // Buttons
+        const customerKioskBtn = document.getElementById('customer-kiosk-btn');
+        const adminPanelBtn = document.getElementById('admin-panel-btn');
+        const loginBtn = document.getElementById('loginBtn');
+        const logoutBtn = document.getElementById('logoutBtn');
+        const kioskBackBtn = document.getElementById('kiosk-back-btn');
+
+        // Admin fields
+        const adminLoginPasswordInput = document.getElementById('adminLoginPassword');
+        const storeNameInput = document.getElementById('storeName');
+        const storeLogoInput = document.getElementById('storeLogo');
+        const saveStoreInfoBtn = document.getElementById('saveStoreInfoBtn');
+        const productNameInput = document.getElementById('productName');
+        const productPriceInput = document.getElementById('productPrice');
+        const productDescriptionInput = document.getElementById('productDescription');
+        const productImageUrlInput = document.getElementById('productImageUrl');
+        const addProductBtn = document.getElementById('addProductBtn');
+        const menuItemsList = document.getElementById('menu-items-list');
+        const ordersList = document.getElementById('orders-list');
+        
+        // Kiosk fields
+        const kioskStoreTitle = document.getElementById('kiosk-store-title');
+        const menuItemsContainer = document.getElementById('menu-items');
+        const orderList = document.getElementById('order-list');
+        const totalUsdSpan = document.getElementById('total-usd');
+        const totalUsdcSpan = document.getElementById('total-usdc');
+        const payBtn = document.getElementById('pay-btn');
+
+        // Modals
+        const messageModal = document.getElementById('message-modal');
+        const modalTitle = document.getElementById('modal-title');
+        const modalMessage = document.getElementById('modal-message');
+        const modalCloseBtn = document.getElementById('modal-close-btn');
+        const orderStatusModal = document.getElementById('order-status-modal');
+        const orderStatusId = document.getElementById('order-status-id');
+        const statusIcon = document.getElementById('status-icon');
+        const statusMessage = document.getElementById('status-message');
+        const orderStatusCloseBtn = document.getElementById('order-status-close-btn');
+
+        // --- 3. Configuration for Blockchain Payments ---
+        const USDC_POLYGON_ADDRESS = "0x2791Bca1f2de4661ED88A30C99A7a9449Aa84174";
+        // WARNING: This is a critical security vulnerability. For a commercial app, this should be stored securely.
+        const RECEIVING_WALLET = "YOUR_WALLET_ADDRESS_HERE"; 
+        const usdcAbi = ["function transfer(address to, uint256 amount) returns (bool)"];
+        const polygonChainId = '0x89';
+        
+        // --- 4. Firestore & Core Functions ---
+
+        // Function to initialize all Firestore listeners once authenticated
+        function initializeFirestoreListeners() {
+            // Fetch initial password and listen for updates
+            const passwordRef = doc(db, `artifacts/${appId}/users/${userId}/config/adminPassword`);
+            onSnapshot(passwordRef, (docSnap) => {
+                adminPassword = docSnap.exists() ? docSnap.data().value : null;
+                // Update the UI to reflect the password status
+                if (adminStatusMessage) { // Null check for the element
+                  if (adminPassword) {
+                      adminStatusMessage.textContent = 'Enter your password to continue.';
+                      adminLoginPasswordInput.placeholder = "Enter existing password";
+                  } else {
+                      adminStatusMessage.textContent = 'This is the first time. Create a new password.';
+                      adminLoginPasswordInput.placeholder = "Create new password";
+                  }
+                }
+            }, (error) => { console.error("Error fetching password:", error); });
+
+            // Listen for store info changes
+            const storeInfoRef = doc(db, `artifacts/${appId}/users/${userId}/config/storeInfo`);
+            onSnapshot(storeInfoRef, (doc) => {
+                if (doc.exists()) {
+                    config.storeName = doc.data().storeName;
+                    config.storeLogo = doc.data().storeLogo;
+                    if (kioskStoreTitle) kioskStoreTitle.textContent = config.storeName || 'The Food Spot';
+                    const storeTitleDisplay = document.getElementById('store-title-display');
+                    if (storeTitleDisplay) storeTitleDisplay.textContent = config.storeName || 'Store Title';
+                }
+            }, (error) => { console.error("Error fetching store info:", error); });
+
+            // Listen for menu items changes
+            const productsRef = collection(db, `artifacts/${appId}/users/${userId}/products`);
+            onSnapshot(productsRef, (querySnapshot) => {
+                config.products = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                renderKioskMenuItems();
+                if (isLoggedIn) renderAdminMenuItems();
+            }, (error) => { console.error("Error fetching products:", error); });
+
+            // Listen for orders changes (only for admin dashboard)
+            const ordersRef = collection(db, `artifacts/${appId}/users/${userId}/orders`);
+            onSnapshot(ordersRef, (querySnapshot) => {
+                config.orders = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                if (isLoggedIn) renderAdminOrders();
+            }, (error) => { console.error("Error fetching orders:", error); });
+        }
+        
+        // --- UI State Management functions
+        function showPage(pageId) {
+            const pages = [startPage, adminPage, kioskPage];
+            pages.forEach(page => page.classList.add('hidden'));
+            document.getElementById(pageId).classList.remove('hidden');
+        }
+
+        function showModal(title, message) {
+            modalTitle.textContent = title;
+            modalMessage.textContent = message;
+            messageModal.classList.remove('hidden');
+        }
+        
+        function showOrderStatusModal(orderId, initialStatus) {
+            orderStatusId.textContent = `Order ID: ${orderId}`;
+            updateOrderStatusModal(initialStatus);
+            orderStatusModal.classList.remove('hidden');
+        }
+
+        function updateOrderStatusModal(status) {
+            switch (status) {
+                case 'new':
+                    statusIcon.className = 'fas fa-sync-alt fa-spin text-yellow-400 text-3xl';
+                    statusMessage.textContent = 'Order Placed!';
+                    break;
+                case 'in_progress':
+                    statusIcon.className = 'fas fa-hourglass-half fa-spin text-indigo-400 text-3xl';
+                    statusMessage.textContent = 'Order In Progress';
+                    break;
+                case 'ready_for_pickup':
+                    statusIcon.className = 'fas fa-bell text-green-400 text-3xl animate-pulse';
+                    statusMessage.textContent = 'Ready for Pickup!';
+                    break;
+                default:
+                    statusIcon.className = 'fas fa-check-circle text-gray-400 text-3xl';
+                    statusMessage.textContent = `Status: ${status}`;
+            }
+        }
+        
+        // --- Admin-specific functions
+        async function loginAdmin() {
+            if (!isAuthReady) {
+                showModal('Error', 'Application is not ready. Please wait a moment and try again.');
+                return;
+            }
+            const password = adminLoginPasswordInput.value;
+            const passwordRef = doc(db, `artifacts/${appId}/users/${userId}/config/adminPassword`);
+            
+            console.log("Attempting login...");
+            console.log("Input password:", password);
+            console.log("Stored password:", adminPassword);
+
+            if (adminPassword === null) { // First time setup, use strict check
+                if (password.length > 0) {
+                    await setDoc(passwordRef, { value: password });
+                    isLoggedIn = true;
+                    adminLogin.classList.add('hidden');
+                    adminDashboardContent.classList.remove('hidden');
+                    renderAdminDashboard();
+                    showModal('Setup Complete!', 'Admin password saved successfully.');
+                } else {
+                    showModal('Error', 'Please enter a password.');
+                }
+            } else { // Subsequent logins
+                if (password === adminPassword) {
+                    isLoggedIn = true;
+                    adminLogin.classList.add('hidden');
+                    adminDashboardContent.classList.remove('hidden');
+                    renderAdminDashboard();
+                    showModal('Success', 'Logged in as Admin.');
+                } else {
+                    showModal('Error', 'Incorrect password.');
+                }
+            }
+        }
+        
+        function renderAdminDashboard() {
+            storeNameInput.value = config.storeName || '';
+            storeLogoInput.value = config.storeLogo || '';
+            const storeTitleDisplay = document.getElementById('store-title-display');
+            if(storeTitleDisplay) storeTitleDisplay.textContent = config.storeName || 'Store Title';
+            renderAdminMenuItems();
+            renderAdminOrders();
+        }
+
+        function renderAdminMenuItems() {
+            const loadingAdminMenuItems = document.getElementById('loading-menu-items');
+            if (loadingAdminMenuItems) {
+                loadingAdminMenuItems.classList.add('hidden');
+            }
+            menuItemsList.innerHTML = '';
+            if (!config.products || config.products.length === 0) {
+                menuItemsList.innerHTML = '<div class="p-4 text-center text-gray-500">No menu items configured.</div>';
+                return;
+            }
+            config.products.forEach((p) => {
+                const itemDiv = document.createElement('div');
+                itemDiv.className = 'bg-gray-700 p-4 rounded-lg flex items-center justify-between';
+                itemDiv.innerHTML = `
+                    <div class="flex-grow">
+                        <h4 class="font-bold text-lg">${p.name}</h4>
+                        <p class="text-sm text-gray-300">${p.description}</p>
+                        <p class="text-yellow-400 font-semibold">$${Number(p.price).toFixed(2)}</p>
+                    </div>
+                    <button data-id="${p.id}" class="remove-product-btn bg-red-500 hover:bg-red-600 text-white px-3 py-1 rounded-lg transition">Remove</button>
+                `;
+                menuItemsList.appendChild(itemDiv);
+            });
+            document.querySelectorAll('.remove-product-btn').forEach(btn => {
+                btn.addEventListener('click', async (e) => {
+                    const productId = e.target.dataset.id;
+                    const productRef = doc(db, `artifacts/${appId}/users/${userId}/products/${productId}`);
+                    try {
+                        await deleteDoc(productRef);
+                        showModal('Success', 'Product removed successfully.');
+                    } catch (error) {
+                        showModal('Error', 'Failed to remove product.');
+                        console.error("Error removing product:", error);
+                    }
+                });
+            });
+        }
+        
+        function renderAdminOrders() {
+            const loadingOrders = document.getElementById('loading-orders');
+            if(loadingOrders) {
+                loadingOrders.classList.add('hidden');
+            }
+            ordersList.innerHTML = '';
+            if (!config.orders || config.orders.length === 0) {
+                ordersList.innerHTML = '<div class="p-4 text-center text-gray-500">No orders have been placed.</div>';
+                return;
+            }
+            config.orders.forEach(order => {
+                const orderDiv = document.createElement('div');
+                orderDiv.className = 'bg-gray-700 p-4 rounded-lg flex flex-col md:flex-row md:items-center justify-between';
+                orderDiv.innerHTML = `
+                    <div class="flex-grow mb-4 md:mb-0">
+                        <p class="font-bold">Order ID: ${order.id}</p>
+                        <p class="text-sm text-gray-300">Total: $${Number(order.total).toFixed(2)}</p>
+                        <p class="text-sm text-gray-300">Timestamp: ${order.timestamp}</p>
+                        <ul class="list-disc list-inside mt-2 text-sm text-gray-400">
+                            ${order.items.map(item => `<li>${item.name} x ${item.quantity}</li>`).join('')}
+                        </ul>
+                    </div>
+                    <div>
+                        <label for="status-${order.id}" class="block text-sm font-medium text-gray-300 mb-1">Status:</label>
+                        <select id="status-${order.id}" data-id="${order.id}" class="order-status-select p-2 rounded-lg text-black">
+                            <option value="new">New</option>
+                            <option value="in_progress">In Progress</option>
+                            <option value="ready_for_pickup">Ready for Pickup</option>
+                            <option value="completed">Completed</option>
+                        </select>
+                    </div>
+                `;
+                ordersList.appendChild(orderDiv);
+                const select = document.getElementById(`status-${order.id}`);
+                if (select) select.value = order.status;
+                if (select) select.addEventListener('change', async (e) => {
+                    const orderId = e.target.dataset.id;
+                    const newStatus = e.target.value;
+                    const orderRef = doc(db, `artifacts/${appId}/users/${userId}/orders/${orderId}`);
+                    try {
+                        await updateDoc(orderRef, { status: newStatus });
+                        showModal('Success', `Order ${orderId} status updated to: ${newStatus}`);
+                    } catch (error) {
+                        showModal('Error', 'Failed to update order status.');
+                        console.error("Error updating order status:", error);
+                    }
+                });
+            });
+        }
+
+        // --- Kiosk-specific functions
+        function renderKioskMenuItems() {
+            const loadingKioskMenu = document.getElementById('loading-kiosk-menu');
+            if (loadingKioskMenu) {
+                loadingKioskMenu.classList.add('hidden');
+            }
+            if(kioskStoreTitle) kioskStoreTitle.textContent = config.storeName || 'The Food Spot';
+            if(menuItemsContainer) menuItemsContainer.innerHTML = '';
+            if (!config.products || config.products.length === 0) {
+              if (menuItemsContainer) menuItemsContainer.innerHTML = '<div class="p-6 bg-gray-700 rounded text-center">This kiosk has not been configured yet.</div>';
+                return;
+            }
+            config.products.forEach(p => {
+                const card = document.createElement('div');
+                card.className = 'bg-gray-700 p-4 rounded-xl shadow-lg flex flex-col';
+                card.innerHTML = `
+                    <img src="${p.imageUrl || 'https://placehold.co/400x200/4a5568/a0aec0?text=No+Image'}" 
+                         onerror="this.onerror=null; this.src='https://placehold.co/400x200/4a5568/a0aec0?text=No+Image';"
+                         class="w-full h-36 object-cover rounded-lg mb-3">
+                    <h4 class="font-semibold text-white">${p.name}</h4>
+                    <p class="text-gray-300 text-sm mb-2">${p.description || ''}</p>
+                    <div class="flex justify-between items-center mt-auto">
+                        <div class="text-yellow-300 font-bold">$${Number(p.price||0).toFixed(2)}</div>
+                        <button class="add-btn px-4 py-2 bg-indigo-500 rounded-lg text-white font-semibold hover:bg-indigo-600 transition" data-id="${p.id}">Add</button>
+                    </div>
+                `;
+                if(menuItemsContainer) menuItemsContainer.appendChild(card);
+            });
+            document.querySelectorAll('.add-btn').forEach(b => {
+                b.addEventListener('click', (e) => {
+                    const id = e.currentTarget.dataset.id;
+                    addToCart(id);
+                });
+            });
+        }
+
+        function addToCart(itemId) {
+            const product = (config.products||[]).find(x => x.id === itemId);
+            if (!product) return;
+            cart[itemId] = (cart[itemId] || 0) + 1;
+            updateCartUI();
+        }
+
+        function removeFromCart(itemId) {
+            if (!cart[itemId]) return;
+            cart[itemId]--;
+            if (cart[itemId] <= 0) delete cart[itemId];
+            updateCartUI();
+        }
+
+        function updateCartUI() {
+            if (orderList) orderList.innerHTML = '';
+            const items = Object.keys(cart);
+            let total = 0;
+            if (items.length === 0) {
+                if (orderList) orderList.innerHTML = '<p class="text-gray-400">No items yet.</p>';
+                if(payBtn) payBtn.disabled = true;
+            } else {
+                items.forEach(id => {
+                    const qty = cart[id];
+                    const prod = (config.products || []).find(p => p.id === id);
+                    if (!prod) return;
+                    total += prod.price * qty;
+                    const row = document.createElement('div');
+                    row.className = 'flex justify-between items-center bg-gray-700 p-2 rounded-lg';
+                    row.innerHTML = `
+                        <div>
+                            <div class="font-semibold">${prod.name} x ${qty}</div>
+                            <div class="text-xs text-gray-400">$${Number(prod.price).toFixed(2)} each</div>
+                        </div>
+                        <div class="text-right">
+                            <div class="font-semibold">$${(prod.price * qty).toFixed(2)}</div>
+                            <button class="text-red-400 remove-btn text-sm" data-id="${id}">Remove</button>
+                        </div>
+                    `;
+                    if (orderList) orderList.appendChild(row);
+                });
+                document.querySelectorAll('.remove-btn').forEach(b => b.addEventListener('click', e => removeFromCart(e.currentTarget.dataset.id)));
+                if(payBtn) payBtn.disabled = false;
+            }
+            if(totalUsdSpan) totalUsdSpan.textContent = '$' + total.toFixed(2);
+            if(totalUsdcSpan) totalUsdcSpan.textContent = total.toFixed(2) + ' USDC';
+        }
+
+        // --- Blockchain Payment functions
+        async function switchNetworkToPolygon() {
+            try {
+                await window.ethereum.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: polygonChainId }]});
+            } catch (err) {
+                if (err.code === 4902) {
+                    try {
+                        await window.ethereum.request({
+                            method: 'wallet_addEthereumChain',
+                            params:[{
+                                chainId: polygonChainId,
+                                chainName: 'Polygon Mainnet',
+                                rpcUrls: ['https://polygon-rpc.com/'],
+                                nativeCurrency: {name:'MATIC',symbol:'MATIC',decimals:18},
+                                blockExplorerUrls:['https://polygonscan.com/']
+                            }]
+                        });
+                    } catch (addError) {
+                        showModal('Error', 'Failed to add Polygon network to MetaMask.');
+                        throw addError;
+                    }
+                } else {
+                    showModal('Error', 'Failed to switch to Polygon network.');
+                    throw err;
+                }
+            }
+        }
+        
+        async function processPayment() {
+            const totalUSD = parseFloat(totalUsdSpan.textContent.replace('$', '')) || 0;
+            if (totalUSD <= 0) {
+                showModal('Error', 'Your cart is empty.');
+                return;
+            }
+
+            if (typeof window.ethereum === 'undefined') {
+                showModal('Error', 'Please install MetaMask to proceed with payment.');
+                return;
+            }
+            
+            let orderId;
+            try {
+                payBtn.textContent = 'Processing...';
+                await window.ethereum.request({ method: 'eth_requestAccounts' });
+                await switchNetworkToPolygon();
+
+                const provider = new ethers.BrowserProvider(window.ethereum);
+                const signer = await provider.getSigner();
+                const usdcContract = new ethers.Contract(USDC_POLYGON_ADDRESS, usdcAbi, signer);
+                const amount = ethers.parseUnits(totalUSD.toFixed(2), 6); // USDC has 6 decimals
+
+                const tx = await usdcContract.transfer(RECEIVING_WALLET, amount);
+                await tx.wait();
+
+                // Add the order to Firestore
+                const ordersCollectionRef = collection(db, `artifacts/${appId}/users/${userId}/orders`);
+                const order = {
+                    timestamp: new Date().toLocaleString(),
+                    items: Object.keys(cart).map(id => {
+                        const p = (config.products || []).find(x => x.id === id);
+                        return { id, name: p.name, price: p.price, quantity: cart[id] };
+                    }),
+                    total: totalUSD,
+                    status: 'new'
+                };
+                const docRef = await addDoc(ordersCollectionRef, order);
+                orderId = docRef.id;
+
+                showOrderStatusModal(orderId, 'new');
+
+                // Listen for status changes on this specific order
+                const orderDocRef = doc(db, `artifacts/${appId}/users/${userId}/orders/${orderId}`);
+                onSnapshot(orderDocRef, (docSnap) => {
+                    if (docSnap.exists()) {
+                        const updatedStatus = docSnap.data().status;
+                        updateOrderStatusModal(updatedStatus);
+                    }
+                });
+
+                // Reset the cart and UI
+                cart = {};
+                updateCartUI();
+                
+            } catch (err) {
+                console.error(err);
+                showModal('Payment Failed', `An error occurred: ${err.message}`);
+            } finally {
+                payBtn.textContent = 'Pay with Polygon';
+            }
+        }
+
+        // --- 5. Event Listeners & Initialization ---
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                console.log("Authenticated with user ID:", user.uid);
+                userId = user.uid;
+                isAuthReady = true;
+                // Now that we have a user, initialize the Firestore listeners
+                initializeFirestoreListeners();
+            } else {
+                console.log("No user authenticated. Signing in anonymously.");
+                try {
+                    const token = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+                    if (token) {
+                         await signInWithCustomToken(auth, token);
+                    } else {
+                         await signInAnonymously(auth);
+                    }
+                } catch (error) {
+                    console.error("Authentication error:", error);
+                }
+            }
+        });
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            customerKioskBtn.addEventListener('click', () => {
+                showPage('kiosk-page');
+            });
+
+            adminPanelBtn.addEventListener('click', () => {
+                showPage('admin-page');
+            });
+            
+            kioskBackBtn.addEventListener('click', () => showPage('start-page'));
+            
+            modalCloseBtn.addEventListener('click', () => {
+                messageModal.classList.add('hidden');
+            });
+
+            orderStatusCloseBtn.addEventListener('click', () => {
+                orderStatusModal.classList.add('hidden');
+            });
+
+            loginBtn.addEventListener('click', loginAdmin);
+            
+            logoutBtn.addEventListener('click', () => {
+                isLoggedIn = false;
+                adminDashboardContent.classList.add('hidden');
+                adminLogin.classList.remove('hidden');
+                showPage('start-page');
+            });
+            
+            saveStoreInfoBtn.addEventListener('click', async () => {
+                if (!isAuthReady) return;
+                const storeInfoRef = doc(db, `artifacts/${appId}/users/${userId}/config/storeInfo`);
+                const newStoreInfo = {
+                    storeName: storeNameInput.value,
+                    storeLogo: storeLogoInput.value
+                };
+                try {
+                    await setDoc(storeInfoRef, newStoreInfo);
+                    showModal('Success', 'Store information updated!');
+                } catch (error) {
+                    showModal('Error', 'Failed to save store info.');
+                    console.error("Error saving store info:", error);
+                }
+            });
+            
+            addProductBtn.addEventListener('click', async () => {
+                if (!isAuthReady) return;
+                const newProduct = {
+                    name: productNameInput.value,
+                    price: parseFloat(productPriceInput.value),
+                    description: productDescriptionInput.value,
+                    imageUrl: productImageUrlInput.value
+                };
+                if (!newProduct.name || isNaN(newProduct.price)) {
+                    showModal('Error', 'Please enter a valid product name and price.');
+                    return;
+                }
+                const productsCollectionRef = collection(db, `artifacts/${appId}/users/${userId}/products`);
+                try {
+                    await addDoc(productsCollectionRef, newProduct);
+                    showModal('Success', `${newProduct.name} added to the menu.`);
+                    productNameInput.value = '';
+                    productPriceInput.value = '';
+                    productDescriptionInput.value = '';
+                    productImageUrlInput.value = '';
+                } catch (error) {
+                    showModal('Error', 'Failed to add product.');
+                    console.error("Error adding product:", error);
+                }
+            });
+
+            payBtn.addEventListener('click', processPayment);
+        });
+    </script>
+</body>
+</html>
